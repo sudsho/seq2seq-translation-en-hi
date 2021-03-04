@@ -1,0 +1,32 @@
+# default training config
+
+data:
+  train_path: data/iitb_en_hi/train.tsv
+  valid_path: data/iitb_en_hi/dev.tsv
+  test_path: data/iitb_en_hi/test.tsv
+  max_src_len: 50
+  max_tgt_len: 50
+  min_freq: 2
+  use_sentencepiece: false
+  sp_vocab_size: 8000
+
+model:
+  embed_dim: 256
+  hidden_dim: 512
+  enc_layers: 1
+  dec_layers: 1
+  dropout: 0.3
+  attention: bahdanau
+
+train:
+  batch_size: 64
+  lr: 0.001
+  epochs: 15
+  teacher_forcing_ratio: 0.5
+  clip_grad: 1.0
+  patience: 3
+  seed: 42
+
+eval:
+  beam_size: 4
+  max_decode_len: 60
