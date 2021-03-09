@@ -1,6 +1,8 @@
 """PyTorch Dataset for en-hi parallel pairs."""
+import random
+
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, Sampler
 
 from .preprocess import (
     EOS_ID,
@@ -64,3 +66,8 @@ def pad_collate(batch):
         src_pad[i, : len(s)] = s
         tgt_pad[i, : len(t)] = t
     return src_pad, src_lens, tgt_pad
+
+
+# bucketing sampler (wip): groups examples by src length so padding wastes less
+class BucketSampler(Sampler):
+    pass
