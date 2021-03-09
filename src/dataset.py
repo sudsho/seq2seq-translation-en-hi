@@ -77,3 +77,13 @@ class BucketSampler(Sampler):
 
     def __len__(self):
         return (len(self.lengths) + self.batch_size - 1) // self.batch_size
+
+    def __iter__(self):
+        # sort by length then chunk into batches; shuffle batches
+        order = sorted(range(len(self.lengths)), key=lambda i: self.lengths[i])
+        batches = [order[i : i + self.batch_size] for i in range(0, len(order), self.batch_size)]
+        if self.shuffle:
+            random.shuffle(batches)
+        for b in batches:
+            for i in b:
+                yield i
