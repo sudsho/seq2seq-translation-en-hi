@@ -70,4 +70,10 @@ def pad_collate(batch):
 
 # bucketing sampler (wip): groups examples by src length so padding wastes less
 class BucketSampler(Sampler):
-    pass
+    def __init__(self, lengths, batch_size, shuffle=True):
+        self.lengths = lengths
+        self.batch_size = batch_size
+        self.shuffle = shuffle
+
+    def __len__(self):
+        return (len(self.lengths) + self.batch_size - 1) // self.batch_size
