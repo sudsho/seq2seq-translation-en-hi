@@ -45,3 +45,22 @@ class ParallelDataset(Dataset):
 def load_dataset(path, src_vocab, tgt_vocab, max_src_len=50, max_tgt_len=50):
     pairs = read_pairs(path)
     return ParallelDataset(pairs, src_vocab, tgt_vocab, max_src_len, max_tgt_len)
+
+
+def pad_collate(batch):
+    """Pad batch to longest src/tgt in the batch.
+
+    Returns (src, src_lens, tgt) where src and tgt are LongTensors.
+    """
+    src_seqs = [b[0] for b in batch]
+    tgt_seqs = [b[1] for b in batch]
+    src_lens = torch.tensor([len(s) for s in src_seqs], dtype=torch.long)
+    max_src = int(src_lens.max().item())
+    max_tgt = max(len(t) for t in tgt_seqs)
+
+    src_pad = torch.full((len(batch), max_src), PAD_ID, dtype=torch.long)
+    tgt_pad = torch.full((len(batch), max_tgt), PAD_ID, dtype=torch.long)
+    for i, (s, t) in enumerate(zip(src_seqs, tgt_seqs)):
+        src_pad[i, : len(s)] = s
+        tgt_pad[i, : len(t)] = t
+    return src_pad, src_lens, tgt_pad
