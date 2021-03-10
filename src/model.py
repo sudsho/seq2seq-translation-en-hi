@@ -32,3 +32,21 @@ class Encoder(nn.Module):
         h_bwd = hidden[-1]
         dec_h0 = torch.tanh(self.proj(torch.cat([h_fwd, h_bwd], dim=1)))
         return outputs, dec_h0
+
+
+class BahdanauAttention(nn.Module):
+    def __init__(self, enc_dim, dec_dim, attn_dim):
+        super().__init__()
+        self.W_enc = nn.Linear(enc_dim, attn_dim, bias=False)
+        self.W_dec = nn.Linear(dec_dim, attn_dim, bias=False)
+        self.v = nn.Linear(attn_dim, 1, bias=False)
+
+    def forward(self, dec_hidden, enc_outputs, src_mask):
+        # dec_hidden: (B, dec_dim)  enc_outputs: (B, S, enc_dim)  src_mask: (B, S) bool
+        proj_enc = self.W_enc(enc_outputs)              # (B, S, attn_dim)
+        proj_dec = self.W_dec(dec_hidden).unsqueeze(1)  # (B, 1, attn_dim)
+        scores = self.v(torch.tanh(proj_enc + proj_dec)).squeeze(-1)  # (B, S)
+        scores = scores.masked_fill(~src_mask, float("-inf"))
+        weights = F.softmax(scores, dim=1)
+        context = torch.bmm(weights.unsqueeze(1), enc_outputs).squeeze(1)
+        return context, weights
