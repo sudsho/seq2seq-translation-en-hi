@@ -50,3 +50,30 @@ class BahdanauAttention(nn.Module):
         weights = F.softmax(scores, dim=1)
         context = torch.bmm(weights.unsqueeze(1), enc_outputs).squeeze(1)
         return context, weights
+
+
+class Decoder(nn.Module):
+    def __init__(self, vocab_size, embed_dim, enc_dim, dec_dim, attn_dim,
+                 num_layers=1, dropout=0.0, pad_id=0):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=pad_id)
+        self.attention = BahdanauAttention(enc_dim, dec_dim, attn_dim)
+        self.gru = nn.GRU(
+            embed_dim + enc_dim,
+            dec_dim,
+            num_layers=num_layers,
+            dropout=dropout if num_layers > 1 else 0.0,
+            batch_first=True,
+        )
+        self.out = nn.Linear(dec_dim + enc_dim + embed_dim, vocab_size)
+        self.dropout = nn.Dropout(dropout)
+
+    def step(self, prev_token, prev_hidden, enc_outputs, src_mask):
+        emb = self.dropout(self.embedding(prev_token)).unsqueeze(1)  # (B, 1, E)
+        top_h = prev_hidden[-1]  # (B, dec_dim)
+        context, attn_w = self.attention(top_h, enc_outputs, src_mask)
+        rnn_in = torch.cat([emb, context.unsqueeze(1)], dim=2)
+        out, hidden = self.gru(rnn_in, prev_hidden)
+        cat = torch.cat([out.squeeze(1), context, emb.squeeze(1)], dim=1)
+        logits = self.out(cat)
+        return logits, hidden, attn_w
