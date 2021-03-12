@@ -77,3 +77,36 @@ class Decoder(nn.Module):
         cat = torch.cat([out.squeeze(1), context, emb.squeeze(1)], dim=1)
         logits = self.out(cat)
         return logits, hidden, attn_w
+
+
+class Seq2Seq(nn.Module):
+    def __init__(self, encoder, decoder, pad_id=0, sos_id=1, eos_id=2):
+        super().__init__()
+        self.encoder = encoder
+        self.decoder = decoder
+        self.pad_id = pad_id
+        self.sos_id = sos_id
+        self.eos_id = eos_id
+
+    def make_src_mask(self, src):
+        return src != self.pad_id
+
+    def forward(self, src, src_lens, tgt, teacher_forcing_ratio=0.5):
+        import random
+        B, T = tgt.shape
+        enc_outputs, dec_h = self.encoder(src, src_lens)
+        # decoder hidden expects (num_layers, B, dec_dim)
+        dec_hidden = dec_h.unsqueeze(0)
+        src_mask = self.make_src_mask(src)
+        vocab_size = self.decoder.out.out_features
+
+        outputs = torch.zeros(B, T, vocab_size, device=src.device)
+        prev_token = tgt[:, 0]  # SOS
+        for t in range(1, T):
+            logits, dec_hidden, _ = self.decoder.step(
+                prev_token, dec_hidden, enc_outputs, src_mask
+            )
+            outputs[:, t] = logits
+            use_tf = random.random() < teacher_forcing_ratio
+            prev_token = tgt[:, t] if use_tf else logits.argmax(-1)
+        return outputs
