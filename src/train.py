@@ -74,6 +74,10 @@ def main():
     crit = nn.CrossEntropyLoss(ignore_index=PAD_ID)
 
     tf_ratio = cfg["train"]["teacher_forcing_ratio"]
+    os.makedirs("checkpoints", exist_ok=True)
+    with open("checkpoints/vocab.pkl", "wb") as f:
+        pickle.dump({"src_vocab": src_vocab, "tgt_vocab": tgt_vocab}, f)
+
     for epoch in range(cfg["train"]["epochs"]):
         model.train()
         total_loss = 0.0
@@ -89,6 +93,7 @@ def main():
             optim.step()
             total_loss += loss.item()
         print(f"epoch {epoch} loss {total_loss / max(1, len(train_loader)):.4f}")
+        torch.save(model.state_dict(), f"checkpoints/model_epoch{epoch}.pt")
 
 
 if __name__ == "__main__":
