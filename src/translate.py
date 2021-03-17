@@ -41,3 +41,9 @@ def encode_src(text, src_vocab):
     toks = tokenize_en(text)
     ids = [src_vocab.get(t, UNK_ID) for t in toks] + [EOS_ID]
     return ids
+
+
+# beam search (wip)
+@torch.no_grad()
+def beam_translate(model, src_ids, src_vocab, tgt_vocab, beam_size=4, max_len=60, device="cpu"):
+    raise NotImplementedError
