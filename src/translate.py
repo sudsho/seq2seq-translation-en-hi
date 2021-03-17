@@ -46,4 +46,15 @@ def encode_src(text, src_vocab):
 # beam search (wip)
 @torch.no_grad()
 def beam_translate(model, src_ids, src_vocab, tgt_vocab, beam_size=4, max_len=60, device="cpu"):
-    raise NotImplementedError
+    model.eval()
+    inv_tgt = {v: k for k, v in tgt_vocab.items()}
+    src = torch.tensor(src_ids, dtype=torch.long, device=device).unsqueeze(0)
+    src_lens = torch.tensor([len(src_ids)], dtype=torch.long)
+    enc_outputs, dec_h = model.encoder(src, src_lens)
+    src_mask = model.make_src_mask(src)
+
+    # each beam is (tokens, score, hidden)
+    initial = ([SOS_ID], 0.0, dec_h.unsqueeze(0))
+    beams = [initial]
+    finished = []
+    # TODO: extend, prune, return best
