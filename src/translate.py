@@ -57,4 +57,31 @@ def beam_translate(model, src_ids, src_vocab, tgt_vocab, beam_size=4, max_len=60
     initial = ([SOS_ID], 0.0, dec_h.unsqueeze(0))
     beams = [initial]
     finished = []
-    # TODO: extend, prune, return best
+
+    for _ in range(max_len):
+        new_beams = []
+        for tokens, score, hidden in beams:
+            if tokens[-1] == EOS_ID:
+                finished.append((tokens, score))
+                continue
+            prev = torch.tensor([tokens[-1]], dtype=torch.long, device=device)
+            logits, new_hidden, _ = model.decoder.step(prev, hidden, enc_outputs, src_mask)
+            log_probs = torch.log_softmax(logits, dim=-1).squeeze(0)
+            topk = torch.topk(log_probs, beam_size)
+            for k in range(beam_size):
+                tok = int(topk.indices[k].item())
+                lp = float(topk.values[k].item())
+                new_beams.append((tokens + [tok], score + lp, new_hidden))
+        if not new_beams:
+            break
+        new_beams.sort(key=lambda b: b[1], reverse=True)
+        beams = new_beams[:beam_size]
+        if all(b[0][-1] == EOS_ID for b in beams):
+            for b in beams:
+                finished.append((b[0], b[1]))
+            break
+
+    pool = finished if finished else [(b[0], b[1]) for b in beams]
+    pool.sort(key=lambda b: b[1] / max(1, len(b[0])), reverse=True)
+    best_tokens = pool[0][0]
+    return ids_to_tokens(best_tokens, inv_tgt)
