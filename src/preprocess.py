@@ -22,9 +22,18 @@ def tokenize_en(text):
     return text.split(" ")
 
 
+try:
+    from indicnlp.tokenize import indic_tokenize  # type: ignore
+    _HAS_INDIC = True
+except Exception:  # pragma: no cover - optional dep
+    _HAS_INDIC = False
+
+
 def tokenize_hi(text):
-    # very basic for now; will swap to indic_nlp tokenizer later
     text = text.strip()
+    if _HAS_INDIC:
+        return list(indic_tokenize.trivial_tokenize(text, lang="hi"))
+    # fallback: punctuation-aware whitespace split
     text = re.sub(r"([।,!?;:])", r" \1 ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text.split(" ")
@@ -57,3 +66,22 @@ def build_vocab(token_lists, min_freq=2, max_size=None):
         if tok not in vocab:
             vocab[tok] = len(vocab)
     return vocab
+
+
+def train_sentencepiece(text_path, model_prefix, vocab_size=8000):
+    """Optional: train a sentencepiece BPE model on raw text.
+
+    Useful when target side has many rare morphological forms.
+    """
+    import sentencepiece as spm
+    spm.SentencePieceTrainer.train(
+        input=text_path,
+        model_prefix=model_prefix,
+        vocab_size=vocab_size,
+        character_coverage=1.0,
+        model_type="bpe",
+        pad_id=PAD_ID,
+        bos_id=SOS_ID,
+        eos_id=EOS_ID,
+        unk_id=UNK_ID,
+    )
