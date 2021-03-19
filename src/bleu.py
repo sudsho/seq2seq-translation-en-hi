@@ -8,7 +8,7 @@ from sacrebleu import corpus_bleu
 
 from .model import Decoder, Encoder, Seq2Seq
 from .preprocess import PAD_ID, read_pairs, tokenize_en
-from .translate import encode_src, greedy_translate
+from .translate import beam_translate, encode_src, greedy_translate
 
 
 def compute_bleu(refs, hyps):
@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("--ckpt", default="checkpoints/model_epoch14.pt")
     parser.add_argument("--vocab", default="checkpoints/vocab.pkl")
+    parser.add_argument("--beam", action="store_true", help="use beam search instead of greedy")
     args = parser.parse_args()
 
     with open(args.config) as f:
@@ -52,8 +53,15 @@ def main():
     refs, hyps = [], []
     for src, tgt in pairs:
         ids = encode_src(src, src_vocab)
-        toks = greedy_translate(model, ids, src_vocab, tgt_vocab,
-                                max_len=cfg["eval"]["max_decode_len"], device=device)
+        if args.beam:
+            toks = beam_translate(
+                model, ids, src_vocab, tgt_vocab,
+                beam_size=cfg["eval"]["beam_size"],
+                max_len=cfg["eval"]["max_decode_len"], device=device,
+            )
+        else:
+            toks = greedy_translate(model, ids, src_vocab, tgt_vocab,
+                                    max_len=cfg["eval"]["max_decode_len"], device=device)
         hyps.append(" ".join(toks))
         refs.append(tgt)
     score = compute_bleu(refs, hyps)
