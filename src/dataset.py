@@ -29,9 +29,12 @@ def encode(tokens, vocab, add_sos=False, add_eos=True):
 class ParallelDataset(Dataset):
     def __init__(self, pairs, src_vocab, tgt_vocab, max_src_len=50, max_tgt_len=50):
         self.examples = []
+        # leave room for EOS / SOS markers in the truncation
         for src, tgt in pairs:
-            src_toks = tokenize_en(src)[:max_src_len]
-            tgt_toks = tokenize_hi(tgt)[:max_tgt_len]
+            src_toks = tokenize_en(src)[: max_src_len - 1]
+            tgt_toks = tokenize_hi(tgt)[: max_tgt_len - 2]
+            if not src_toks or not tgt_toks:
+                continue
             src_ids = encode(src_toks, src_vocab, add_sos=False, add_eos=True)
             tgt_ids = encode(tgt_toks, tgt_vocab, add_sos=True, add_eos=True)
             self.examples.append((src_ids, tgt_ids))
