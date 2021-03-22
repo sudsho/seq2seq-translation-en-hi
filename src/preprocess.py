@@ -16,10 +16,12 @@ UNK_ID = 3
 
 def tokenize_en(text):
     text = text.lower().strip()
+    if not text:
+        return []
     # split punctuation off and collapse spaces
     text = re.sub(r"([.,!?;:'\"()])", r" \1 ", text)
     text = re.sub(r"\s+", " ", text).strip()
-    return text.split(" ")
+    return [t for t in text.split(" ") if t]
 
 
 try:
