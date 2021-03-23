@@ -11,6 +11,8 @@ def ids_to_tokens(ids, inv_vocab):
             break
         if i in (SOS_ID, PAD_ID):
             continue
+        # i may be a tensor scalar; coerce to int for dict lookup
+        i = int(i)
         out.append(inv_vocab.get(i, "<unk>"))
     return out
 
