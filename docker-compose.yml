@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  api:
+    build: .
+    image: seq2seq-en-hi:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro
+      - ./configs:/app/configs:ro
+    environment:
+      - CONFIG_PATH=configs/default.yaml
+      - CKPT_PATH=checkpoints/model_epoch14.pt
+      - VOCAB_PATH=checkpoints/vocab.pkl
