@@ -1,7 +1,11 @@
-.PHONY: install train eval test serve clean
+.PHONY: install smoke train eval test serve clean
 
 install:
 	pip install -r requirements.txt
+
+# tiny-CPU offline smoke: synthetic toy task, no GPU/download. See README.
+smoke:
+	python scripts/smoke.py
 
 train:
 	python -m src.train --config configs/default.yaml

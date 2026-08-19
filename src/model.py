@@ -26,7 +26,11 @@ class Encoder(nn.Module):
             emb, src_lens.cpu(), batch_first=True, enforce_sorted=False
         )
         outputs, hidden = self.gru(packed)
-        outputs, _ = nn.utils.rnn.pad_packed_sequence(outputs, batch_first=True)
+        # keep the full padded width so enc_outputs lines up with the src mask
+        # (pad_packed_sequence otherwise trims to the longest actual length in the batch)
+        outputs, _ = nn.utils.rnn.pad_packed_sequence(
+            outputs, batch_first=True, total_length=src.size(1)
+        )
         # hidden: (num_layers*2, B, H) -> take last layer fwd and bwd
         h_fwd = hidden[-2]
         h_bwd = hidden[-1]
